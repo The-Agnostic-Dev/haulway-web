@@ -30,6 +30,7 @@ export default async function WalletPage(props: PageProps<'/m/wallet'>) {
     '/files/wallet/statement.csv',
     {},
     {
+      kind,
       from: from ?? addDays(today, -30),
       to: to ?? today,
     },

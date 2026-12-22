@@ -7,6 +7,7 @@ export function OrderFilters({ params, stores }: { params: SearchParams; stores?
   return (
     <form className="filters">
       {params.city && <input type="hidden" name="city" value={params.city} />}
+      {params.show && <input type="hidden" name="show" value={params.show} />}
       <label className="field">
         <span className="label">Search</span>
         <input name="q" defaultValue={params.q} placeholder="Code, name, phone" type="search" />
