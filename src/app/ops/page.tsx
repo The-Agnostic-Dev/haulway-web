@@ -2,8 +2,9 @@ import Link from 'next/link';
 import { Refresher } from '@/components/refresher';
 import { PageHead, Stats } from '@/components/ui';
 import { CityTabs } from '@/features/ops/city-tabs';
+import { ridersOnTrip } from '@/features/ops/on-trip';
 import { get } from '@/lib/api/client';
-import type { OpsOverview } from '@/lib/api/ops-types';
+import type { Board, OpsOverview } from '@/lib/api/ops-types';
 import { asCity, plainDay } from '@/lib/dates';
 import { money, percent } from '@/lib/money';
 import { readParams } from '@/lib/url';
@@ -13,8 +14,12 @@ export const metadata = { title: 'Today' };
 export default async function TodayPage(props: PageProps<'/ops'>) {
   const params = await readParams(props.searchParams);
   const city = asCity(params.city);
-  const now = await get<OpsOverview>('/v2/ops/overview', { city, day: params.day });
-  const board = `/ops/dispatch?city=${city}`;
+  const [now, board] = await Promise.all([
+    get<OpsOverview>('/v2/ops/overview', { city, day: params.day }),
+    get<Board>('/v2/ops/dispatch/board', { city }),
+  ]);
+  const onTrip = ridersOnTrip(board, now.riders_online);
+  const boardLink = `/ops/dispatch?city=${city}`;
   return (
     <>
       <PageHead title="Today" note={plainDay(now.day)}>
@@ -39,12 +44,12 @@ export default async function TodayPage(props: PageProps<'/ops'>) {
           {
             label: 'Waiting for a rider',
             value: now.waiting,
-            note: <Link href={board}>Open dispatch</Link>,
+            note: <Link href={boardLink}>Open dispatch</Link>,
           },
           {
             label: 'Riders online',
             value: now.riders_online,
-            note: `${now.riders_active} on a trip`,
+            note: `${onTrip} on a trip`,
           },
           {
             label: 'Time to find a rider',
