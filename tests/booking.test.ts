@@ -1,15 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import {
+  areaFor,
   checkDraft,
   orderBody,
   pointOf,
   priceKey,
+  repeatDraft,
   slotsByDay,
   type Area,
   type Draft,
+  type RepeatableOrder,
 } from '@/features/orders/booking';
 
-const areas: Area[] = [{ id: 'yaba', name: 'Yaba', point: { lat: 6.51, lng: 3.37 } }];
+const areas: Area[] = [
+  {
+    id: 'yaba',
+    name: 'Yaba',
+    point: { lat: 6.51, lng: 3.37 },
+    polygon: [
+      [6.5, 3.36],
+      [6.5, 3.38],
+      [6.52, 3.38],
+      [6.52, 3.36],
+    ],
+  },
+];
 const draft: Draft = {
   store_id: 'sto_1',
   service: 'standard',
@@ -27,6 +42,19 @@ const draft: Draft = {
   payment_method: 'wallet',
   promo_code: '',
   merchant_reference: '',
+};
+
+const repeatable: RepeatableOrder = {
+  service: 'scheduled',
+  recipient: { name: 'Ngozi Eze', phone: '0805 555 0199' },
+  dropoff: {
+    address: '8 Bawodike Street',
+    lat: 6.515,
+    lng: 3.375,
+    note: 'Call at the gate',
+  },
+  package: { size: 'medium', note: 'Books', declared_value_minor: 450000 },
+  cod_minor: 2500000,
 };
 
 describe('booking form', () => {
@@ -54,6 +82,41 @@ describe('booking form', () => {
     expect(pointOf({ ...draft, pin: '6.6, 3.35' }, areas)).toEqual({ lat: 6.6, lng: 3.35 });
     expect(pointOf(draft, areas)).toEqual(areas[0]!.point);
     expect(checkDraft({ ...draft, pin: 'near the bank' }, areas)).toHaveProperty('pin');
+  });
+
+  it('repeats an old delivery at the current price', () => {
+    const base: Draft = {
+      ...draft,
+      service: 'same_day',
+      scheduled_for: '2026-12-23T09:00:00Z',
+      cod: '',
+      promo_code: 'OLD25',
+      merchant_reference: 'INV-9',
+    };
+    const repeat = repeatDraft(repeatable, base, areas);
+    expect(repeat).toMatchObject({
+      recipient_name: 'Ngozi Eze',
+      recipient_phone: '0805 555 0199',
+      address: '8 Bawodike Street',
+      area: 'yaba',
+      pin: '6.515, 3.375',
+      note: 'Call at the gate',
+      package_size: 'medium',
+      package_note: 'Books',
+      cod: '25000',
+      service: 'standard',
+      scheduled_for: '',
+      promo_code: 'OLD25',
+      merchant_reference: 'INV-9',
+    });
+    expect(checkDraft(repeat, areas)).toEqual({});
+    expect(pointOf(repeat, areas)).toEqual({ lat: 6.515, lng: 3.375 });
+    expect(priceKey(repeat, areas)).not.toBe(priceKey(base, areas));
+  });
+
+  it('finds an area only around its polygon', () => {
+    expect(areaFor({ lat: 6.51, lng: 3.37 }, areas)?.id).toBe('yaba');
+    expect(areaFor({ lat: 6.54, lng: 3.37 }, areas)).toBeUndefined();
   });
 
   it('needs a new price only when the price can change', () => {

@@ -1,6 +1,6 @@
-import type { PackageSize, Service, Slot } from '@/lib/api/types';
-import { parsePoint, type Point } from '@/lib/geo';
-import { parseMoney } from '@/lib/money';
+import type { OrderDetail, PackageSize, Service, Slot } from '@/lib/api/types';
+import { inside, parsePoint, type Point } from '@/lib/geo';
+import { parseMoney, toInput } from '@/lib/money';
 
 /** What the booking form holds. Text stays text until it is sent. */
 export interface Draft {
@@ -26,6 +26,11 @@ export interface Area {
   id: string;
   name: string;
   point: Point;
+  polygon: [number, number][];
+}
+
+export function areaFor(point: Point, areas: Area[]): Area | undefined {
+  return areas.find((area) => inside(point, area.polygon));
 }
 
 export type DraftErrors = Partial<Record<keyof Draft, string>>;
@@ -34,6 +39,28 @@ export type DraftErrors = Partial<Record<keyof Draft, string>>;
 export function pointOf(draft: Draft, areas: Area[]): Point | null {
   if (draft.pin.trim()) return parsePoint(draft.pin);
   return areas.find((a) => a.id === draft.area)?.point ?? null;
+}
+
+export type RepeatableOrder = Pick<
+  OrderDetail,
+  'service' | 'recipient' | 'dropoff' | 'package' | 'cod_minor'
+>;
+
+export function repeatDraft(order: RepeatableOrder, base: Draft, areas: Area[]): Draft {
+  return {
+    ...base,
+    service: order.service === 'scheduled' ? 'standard' : order.service,
+    scheduled_for: '',
+    recipient_name: order.recipient.name,
+    recipient_phone: order.recipient.phone,
+    address: order.dropoff.address,
+    area: areaFor(order.dropoff, areas)?.id ?? '',
+    pin: `${order.dropoff.lat}, ${order.dropoff.lng}`,
+    note: order.dropoff.note ?? '',
+    package_size: order.package.size,
+    package_note: order.package.note ?? '',
+    cod: order.cod_minor === 0 ? '' : toInput(order.cod_minor),
+  };
 }
 
 export function checkDraft(draft: Draft, areas: Area[]): DraftErrors {

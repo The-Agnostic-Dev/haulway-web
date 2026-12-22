@@ -38,6 +38,11 @@ export default async function OrderPage(props: PageProps<'/m/orders/[id]'>) {
         <Link className="button quiet" href={`/t/${order.code}`}>
           Tracking page
         </Link>
+        {order.status === 'delivered' && (
+          <Link className="button quiet" href={`/m/orders/new?from=${order.id}`}>
+            Book again
+          </Link>
+        )}
         {order.status === 'confirmed' && !order.rider && (
           <ActionButton action={requestRider.bind(null, order.id)}>Find a rider</ActionButton>
         )}
