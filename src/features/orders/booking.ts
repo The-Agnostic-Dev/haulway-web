@@ -1,6 +1,6 @@
-import type { PackageSize, Service, Slot } from '@/lib/api/types';
-import { parsePoint, type Point } from '@/lib/geo';
-import { parseMoney } from '@/lib/money';
+import type { OrderDetail, PackageSize, Service, Slot, Store } from '@/lib/api/types';
+import { inside, parsePoint, type Point } from '@/lib/geo';
+import { parseMoney, toInput } from '@/lib/money';
 
 /** What the booking form holds. Text stays text until it is sent. */
 export interface Draft {
@@ -26,6 +26,33 @@ export interface Area {
   id: string;
   name: string;
   point: Point;
+  polygon: [number, number][];
+}
+
+export function draftFromOrder(order: OrderDetail, areas: Area[], stores: Store[]): Draft {
+  const point = { lat: order.dropoff.lat, lng: order.dropoff.lng };
+  const store =
+    stores.find((s) => s.id === order.store_id) ??
+    stores.find((s) => s.is_default) ??
+    stores[0];
+  return {
+    store_id: store?.id ?? '',
+    service: order.service,
+    scheduled_for: '',
+    recipient_name: order.recipient.name,
+    recipient_phone: order.recipient.phone,
+    address: order.dropoff.address,
+    area: areas.find((a) => inside(point, a.polygon))?.id ?? '',
+    pin: `${order.dropoff.lat}, ${order.dropoff.lng}`,
+    note: order.dropoff.note ?? '',
+    package_size: order.package.size,
+    package_note: order.package.note ?? '',
+    declared_value: toInput(order.package.declared_value_minor),
+    cod: toInput(order.cod_minor),
+    payment_method: order.payment_method,
+    promo_code: '',
+    merchant_reference: order.merchant_reference ?? '',
+  };
 }
 
 export type DraftErrors = Partial<Record<keyof Draft, string>>;

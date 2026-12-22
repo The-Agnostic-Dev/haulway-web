@@ -5,6 +5,7 @@ import { Card, Notice } from '@/components/ui';
 import type {
   City,
   CustomerDetail,
+  OrderDetail,
   PackageSize,
   Quote,
   Slot,
@@ -12,7 +13,7 @@ import type {
   Wallet,
 } from '@/lib/api/types';
 import { bookOrder, getQuote } from './actions';
-import { checkDraft, pointOf, priceKey, type Area, type Draft, type DraftErrors } from './booking';
+import { checkDraft, draftFromOrder, pointOf, priceKey, type Area, type Draft, type DraftErrors } from './booking';
 import { MoneyPart, ParcelPart, RecipientPart, ServicePart, type PartProps } from './booking-parts';
 import { QuoteBox } from './quote-box';
 
@@ -22,6 +23,7 @@ interface Props {
   slots: Slot[];
   wallet: Wallet;
   customer?: CustomerDetail;
+  seed?: OrderDetail;
   payment: { invoice: boolean; card: boolean };
   packageSize: PackageSize;
   city: City;
@@ -51,7 +53,9 @@ function emptyDraft(props: Props): Draft {
 }
 
 export function BookingForm(props: Props) {
-  const [draft, setDraft] = useState(() => emptyDraft(props));
+  const [draft, setDraft] = useState(() =>
+    props.seed ? draftFromOrder(props.seed, props.areas, props.stores) : emptyDraft(props),
+  );
   const [errors, setErrors] = useState<DraftErrors>({});
   const [message, setMessage] = useState<string>();
   const [priced, setPriced] = useState<{ quote: Quote; key: string }>();

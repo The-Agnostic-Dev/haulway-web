@@ -46,3 +46,18 @@ export function parsePoint(text: string): Point | null {
   const point = { lat: Number(match[1]), lng: Number(match[2]) };
   return Math.abs(point.lat) <= 90 && Math.abs(point.lng) <= 180 ? point : null;
 }
+
+export function inside(point: Point, polygon: [number, number][]): boolean {
+  let hit = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [yi, xi] = polygon[i]!;
+    const [yj, xj] = polygon[j]!;
+    if (
+      yi > point.lat !== yj > point.lat &&
+      point.lng < ((xj - xi) * (point.lat - yi)) / (yj - yi) + xi
+    ) {
+      hit = !hit;
+    }
+  }
+  return hit;
+}

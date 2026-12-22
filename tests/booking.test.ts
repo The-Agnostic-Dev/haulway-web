@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkDraft,
+  draftFromOrder,
   orderBody,
   pointOf,
   priceKey,
@@ -8,8 +9,21 @@ import {
   type Area,
   type Draft,
 } from '@/features/orders/booking';
+import type { OrderDetail, Store } from '@/lib/api/types';
 
-const areas: Area[] = [{ id: 'yaba', name: 'Yaba', point: { lat: 6.51, lng: 3.37 } }];
+const areas: Area[] = [
+  {
+    id: 'yaba',
+    name: 'Yaba',
+    point: { lat: 6.51, lng: 3.37 },
+    polygon: [
+      [6.5, 3.36],
+      [6.52, 3.36],
+      [6.52, 3.38],
+      [6.5, 3.38],
+    ],
+  },
+];
 const draft: Draft = {
   store_id: 'sto_1',
   service: 'standard',
@@ -28,6 +42,25 @@ const draft: Draft = {
   promo_code: '',
   merchant_reference: '',
 };
+
+const oldOrder = {
+  id: 'ord_old',
+  status: 'delivered',
+  store_id: 'sto_1',
+  service: 'scheduled',
+  scheduled_for: '2026-12-23T08:00:00Z',
+  recipient: { name: 'Ada Obi', phone: '0803 123 4567' },
+  dropoff: { address: '12 Herbert Macaulay Way', lat: 6.51, lng: 3.37, note: 'Ring twice' },
+  package: { size: 'large', note: 'Books', declared_value_minor: 2_500_050 },
+  cod_minor: 1_500_000,
+  payment_method: 'wallet',
+  merchant_reference: 'A-17',
+} as unknown as OrderDetail;
+
+const stores = [
+  { id: 'sto_2', is_default: false },
+  { id: 'sto_1', is_default: false },
+] as unknown as Store[];
 
 describe('booking form', () => {
   it('accepts a complete draft', () => expect(checkDraft(draft, areas)).toEqual({}));
@@ -73,6 +106,35 @@ describe('booking form', () => {
       recipient: { name: 'Ada Obi' },
     });
     expect(body.scheduled_for).toBeUndefined();
+  });
+
+  it('fills a new booking from an old delivery', () => {
+    const seeded = draftFromOrder(oldOrder, areas, stores);
+    expect(seeded).toMatchObject({
+      store_id: 'sto_1',
+      service: 'scheduled',
+      recipient_name: 'Ada Obi',
+      recipient_phone: '0803 123 4567',
+      address: '12 Herbert Macaulay Way',
+      area: 'yaba',
+      pin: '6.51, 3.37',
+      note: 'Ring twice',
+      package_size: 'large',
+      declared_value: '25000.50',
+      cod: '15000',
+    });
+    expect(seeded.scheduled_for).toBe('');
+    expect(seeded).not.toHaveProperty('fee_minor');
+  });
+
+  it('leaves the area empty when the old dropoff is outside every area', () => {
+    const seeded = draftFromOrder(
+      { ...oldOrder, dropoff: { ...oldOrder.dropoff, lat: 0, lng: 0 } },
+      areas,
+      [{ id: 'sto_9', is_default: true } as unknown as Store],
+    );
+    expect(seeded.area).toBe('');
+    expect(seeded.store_id).toBe('sto_9');
   });
 
   it('groups pickup times by day', () => {
