@@ -79,27 +79,44 @@ export function BookingForm(props: Props) {
   };
 
   // A quote only counts for the draft it was made for.
-  const quote = priced && priced.key === priceKey(draft, props.areas) ? priced.quote : undefined;
+  const key = priceKey(draft, props.areas);
+  const quote = priced && priced.key === key ? priced.quote : undefined;
+
+  // The key of the newest quote wanted, so a slow answer for an older one is dropped.
+  const keyRef = useRef(key);
+  useEffect(() => {
+    keyRef.current = key;
+  }, [key]);
 
   const askPrice = () => {
     const found = checkDraft(draft, props.areas);
     setErrors(found);
     const point = pointOf(draft, props.areas);
     if (Object.keys(found).length || !point) return;
-    const key = priceKey(draft, props.areas);
+    const forKey = key;
     startWork(async () => {
       const answer = await getQuote(draft, point);
+      if (keyRef.current !== forKey) return;
       setMessage(answer.message);
       if (answer.quote) {
-        setPriced({ quote: answer.quote, key });
+        setPriced({ quote: answer.quote, key: forKey });
         bookingKey.current = crypto.randomUUID();
       }
     });
   };
 
   useEffect(() => {
-    if (props.from) askPrice();
+    if (!props.from) return;
+    const timer = setTimeout(askPrice, 0);
+    return () => clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    if (!priced || priced.key === key) return;
+    if (Object.keys(checkDraft(draft, props.areas)).length) return;
+    const timer = setTimeout(askPrice, 400);
+    return () => clearTimeout(timer);
+  }, [key]);
 
   const book = () => {
     const found = checkDraft(draft, props.areas);
