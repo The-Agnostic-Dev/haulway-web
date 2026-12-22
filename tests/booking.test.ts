@@ -5,6 +5,7 @@ import {
   orderBody,
   pointOf,
   priceKey,
+  quoteBody,
   repeatDraft,
   slotsByDay,
   type Area,
@@ -124,6 +125,21 @@ describe('booking form', () => {
     expect(priceKey({ ...draft, note: 'Ring twice' }, areas)).toBe(key);
     expect(priceKey({ ...draft, package_size: 'large' }, areas)).not.toBe(key);
     expect(priceKey({ ...draft, cod: '' }, areas)).not.toBe(key);
+  });
+
+  it('prices again when the promo code changes', () => {
+    const key = priceKey(draft, areas);
+    expect(priceKey({ ...draft, promo_code: 'SAVE10' }, areas)).not.toBe(key);
+    expect(priceKey({ ...draft, promo_code: '  SAVE10  ' }, areas)).toBe(
+      priceKey({ ...draft, promo_code: 'SAVE10' }, areas),
+    );
+    expect(priceKey({ ...draft, promo_code: '   ' }, areas)).toBe(key);
+  });
+
+  it('sends the promo code with the quote', () => {
+    const body = quoteBody({ ...draft, promo_code: '  SAVE10  ' }, areas[0]!.point);
+    expect(body.promo_code).toBe('SAVE10');
+    expect(quoteBody(draft, areas[0]!.point).promo_code).toBeUndefined();
   });
 
   it('sends amounts in kobo and leaves out what is empty', () => {

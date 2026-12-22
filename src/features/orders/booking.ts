@@ -109,8 +109,17 @@ export const orderBody = (draft: Draft, point: Point, quoteId: string) => ({
 export const priceKey = (draft: Draft, areas: Area[]) => {
   const point = pointOf(draft, areas);
   if (!point) return '';
-  const { store_id, service, package_size, cod_minor, scheduled_for } = quoteBody(draft, point);
-  return JSON.stringify([store_id, service, package_size, cod_minor, scheduled_for, point]);
+  const { store_id, service, package_size, cod_minor, promo_code, scheduled_for } =
+    quoteBody(draft, point);
+  return JSON.stringify([
+    store_id,
+    service,
+    package_size,
+    cod_minor,
+    promo_code,
+    scheduled_for,
+    point,
+  ]);
 };
 
 export function slotsByDay(slots: Slot[]): Map<string, Slot[]> {

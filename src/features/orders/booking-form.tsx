@@ -79,14 +79,14 @@ export function BookingForm(props: Props) {
   };
 
   // A quote only counts for the draft it was made for.
-  const quote = priced && priced.key === priceKey(draft, props.areas) ? priced.quote : undefined;
+  const key = priceKey(draft, props.areas);
+  const quote = priced && priced.key === key ? priced.quote : undefined;
 
   const askPrice = () => {
     const found = checkDraft(draft, props.areas);
     setErrors(found);
     const point = pointOf(draft, props.areas);
     if (Object.keys(found).length || !point) return;
-    const key = priceKey(draft, props.areas);
     startWork(async () => {
       const answer = await getQuote(draft, point);
       setMessage(answer.message);
@@ -100,6 +100,12 @@ export function BookingForm(props: Props) {
   useEffect(() => {
     if (props.from) askPrice();
   }, []);
+
+  useEffect(() => {
+    if (!priced || priced.key === key) return;
+    if (Object.keys(checkDraft(draft, props.areas)).length) return;
+    askPrice();
+  }, [key]);
 
   const book = () => {
     const found = checkDraft(draft, props.areas);
