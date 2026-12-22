@@ -1,0 +1,14 @@
+# Only this app. Start haulway-api first, it brings the demo accounts.
+services:
+  web:
+    build: .
+    environment:
+      API_URL: ${API_URL:-http://host.docker.internal:5127}
+      TRACKING_POLL_SECONDS: ${TRACKING_POLL_SECONDS:-15}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["5128:5128"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5128/"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
