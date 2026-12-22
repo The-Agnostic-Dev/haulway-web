@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Refresher } from '@/components/refresher';
 import { PageHead, Stats } from '@/components/ui';
 import { CityTabs } from '@/features/ops/city-tabs';
+import { ridersOnTrip } from '@/features/ops/on-trip';
 import { get } from '@/lib/api/client';
 import type { Board, OpsOverview } from '@/lib/api/ops-types';
 import { asCity, plainDay } from '@/lib/dates';
@@ -17,10 +18,7 @@ export default async function TodayPage(props: PageProps<'/ops'>) {
     get<OpsOverview>('/v2/ops/overview', { city, day: params.day }),
     get<Board>('/v2/ops/dispatch/board', { city }),
   ]);
-  const onTrip = Math.min(
-    board.riders.filter((rider) => rider.active_orders > 0).length,
-    now.riders_online,
-  );
+  const onTrip = ridersOnTrip(board, now.riders_online);
   const boardLink = `/ops/dispatch?city=${city}`;
   return (
     <>
