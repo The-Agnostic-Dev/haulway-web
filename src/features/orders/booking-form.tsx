@@ -1,10 +1,11 @@
 'use client';
 
-import { useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { Card, Notice } from '@/components/ui';
 import type {
   City,
   CustomerDetail,
+  OrderDetail,
   PackageSize,
   Quote,
   Slot,
@@ -12,7 +13,15 @@ import type {
   Wallet,
 } from '@/lib/api/types';
 import { bookOrder, getQuote } from './actions';
-import { checkDraft, pointOf, priceKey, type Area, type Draft, type DraftErrors } from './booking';
+import {
+  checkDraft,
+  pointOf,
+  priceKey,
+  repeatDraft,
+  type Area,
+  type Draft,
+  type DraftErrors,
+} from './booking';
 import { MoneyPart, ParcelPart, RecipientPart, ServicePart, type PartProps } from './booking-parts';
 import { QuoteBox } from './quote-box';
 
@@ -22,6 +31,7 @@ interface Props {
   slots: Slot[];
   wallet: Wallet;
   customer?: CustomerDetail;
+  from?: OrderDetail;
   payment: { invoice: boolean; card: boolean };
   packageSize: PackageSize;
   city: City;
@@ -30,7 +40,7 @@ interface Props {
 function emptyDraft(props: Props): Draft {
   const store = props.stores.find((s) => s.is_default) ?? props.stores[0];
   const address = props.customer?.addresses[0];
-  return {
+  const base: Draft = {
     store_id: store?.id ?? '',
     service: 'standard',
     scheduled_for: '',
@@ -48,6 +58,7 @@ function emptyDraft(props: Props): Draft {
     promo_code: '',
     merchant_reference: '',
   };
+  return props.from ? repeatDraft(props.from, base, props.areas) : base;
 }
 
 export function BookingForm(props: Props) {
@@ -85,6 +96,10 @@ export function BookingForm(props: Props) {
       }
     });
   };
+
+  useEffect(() => {
+    if (props.from) askPrice();
+  }, []);
 
   const book = () => {
     const found = checkDraft(draft, props.areas);

@@ -22,6 +22,22 @@ export function centre(polygon: [number, number][]): Point {
   return { lat: lat / (3 * area), lng: lng / (3 * area) };
 }
 
+/** Whether a point lies within a polygon of [lat, lng] corners. */
+export function inside(point: Point, polygon: [number, number][]): boolean {
+  let found = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [yi, xi] = polygon[i]!;
+    const [yj, xj] = polygon[j]!;
+    if (
+      (xi > point.lng) !== (xj > point.lng) &&
+      point.lat < ((yj - yi) * (point.lng - xi)) / (xj - xi) + yi
+    ) {
+      found = !found;
+    }
+  }
+  return found;
+}
+
 /** Fits points into a drawing of the given size, with north at the top. */
 export function fit(points: Point[], width: number, height: number, margin = 24) {
   const lats = points.map((p) => p.lat);
