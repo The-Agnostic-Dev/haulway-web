@@ -5,13 +5,14 @@ import { DataTable } from '@/components/table';
 import { Card, Notice, PageHead, StatusBadge, Stats } from '@/components/ui';
 import { topUp } from '@/features/money/actions';
 import { STATEMENT_KINDS } from '@/features/money/kinds';
+import { statementFile } from '@/features/money/statement';
 import { api, get } from '@/lib/api/client';
 import type { Page, Payment, StatementEntry, Wallet } from '@/lib/api/types';
 import { requireMerchant } from '@/lib/auth';
 import { TIMEZONE, addDays, dayAndTime, localDay } from '@/lib/dates';
 import { words } from '@/lib/labels';
 import { money } from '@/lib/money';
-import { readParams, withParams } from '@/lib/url';
+import { readParams } from '@/lib/url';
 
 export const metadata = { title: 'Wallet' };
 
@@ -26,15 +27,7 @@ export default async function WalletPage(props: PageProps<'/m/wallet'>) {
   ]);
   const zone = TIMEZONE[shop.city];
   const today = localDay(new Date(), zone);
-  const file = withParams(
-    '/files/wallet/statement.csv',
-    {},
-    {
-      kind,
-      from: from ?? addDays(today, -30),
-      to: to ?? today,
-    },
-  );
+  const file = statementFile(kind, from ?? addDays(today, -30), to ?? today);
   return (
     <>
       <PageHead title="Wallet" />
