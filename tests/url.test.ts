@@ -31,6 +31,12 @@ describe('downloads', () => {
     expect(downloadPath(['wallet', 'statement.csv'])).toBe('/v2/wallet/statement.csv');
   });
 
+  it('lets the ops payout batch through', () => {
+    expect(downloadPath(['ops', 'payouts', 'batch'])).toBe('/v2/ops/payouts/batch');
+    expect(downloadPath(['ops', 'payouts'])).toBeNull();
+    expect(downloadPath(['ops', 'payouts', 'batch', 'x'])).toBeNull();
+  });
+
   it('refuses the rest', () => {
     expect(downloadPath(['me'])).toBeNull();
     expect(downloadPath(['payouts', '..', 'lines.csv'])).toBeNull();

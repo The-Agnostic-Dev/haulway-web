@@ -6,6 +6,7 @@ const ALLOWED = [
   /^invoices\/[\w-]+\/lines\.csv$/,
   /^exports\/[\w-]+\/download$/,
   /^reports\/[\w-]+\.csv$/,
+  /^ops\/payouts\/batch$/,
 ];
 
 export function downloadPath(parts: string[]): string | null {
