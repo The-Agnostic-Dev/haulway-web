@@ -5,19 +5,29 @@ import { PayoutTable } from '@/features/money/payout-table';
 import { api } from '@/lib/api/client';
 import type { Page, Payout } from '@/lib/api/types';
 import { PAYOUT_STATUS } from '@/lib/labels';
-import { readParams } from '@/lib/url';
+import { hasRole, requireStaff } from '@/lib/auth';
+import { readParams, withParams } from '@/lib/url';
 
 export const metadata = { title: 'Payouts' };
 
 export default async function OpsPayoutsPage(props: PageProps<'/ops/payouts'>) {
-  const params = await readParams(props.searchParams);
-  const { status, currency, payee_type, cursor } = params;
+  const [params, user] = await Promise.all([readParams(props.searchParams), requireStaff()]);
+  const { status, currency, payee_type, day, cursor } = params;
   const payouts = await api<Page<Payout>>('/v2/ops/payouts', {
     query: { status, currency, payee_type, cursor },
   });
   return (
     <>
-      <PageHead title="Payouts" />
+      <PageHead title="Payouts">
+        {hasRole(user, 'finance') && currency && day && (
+          <a
+            className="button quiet"
+            href={withParams('/files/ops/payouts/batch', {}, { currency, day })}
+          >
+            Download the batch
+          </a>
+        )}
+      </PageHead>
       <FilterForm
         params={params}
         filters={[
@@ -31,6 +41,7 @@ export default async function OpsPayoutsPage(props: PageProps<'/ops/payouts'>) {
             label: 'Currency',
             options: ['NGN', 'GHS', 'KES'].map((c) => ({ value: c, text: c })),
           },
+          { name: 'day', label: 'Day', type: 'date' },
           {
             name: 'payee_type',
             label: 'To',
