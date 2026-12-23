@@ -36,6 +36,17 @@ export async function saveBusiness(_: FormState, form: FormData): Promise<FormSt
   });
 }
 
+export async function updatePayoutSchedule(_: FormState, form: FormData): Promise<FormState> {
+  const schedule = text(form, 'payout_schedule');
+  if (schedule !== 'daily' && schedule !== 'weekly') {
+    return { errors: { payout_schedule: 'Choose daily or weekly payouts' } };
+  }
+  return attempt(async () => {
+    await send('PATCH', '/v2/merchant', { settings: { payout_schedule: schedule } });
+    revalidatePath('/m/bank');
+  });
+}
+
 export async function saveNotices(_: FormState, form: FormData): Promise<FormState> {
   const body = Object.fromEntries(
     NOTICES.filter(({ key }) => checked(form, key)).map(({ key }) => [key, true]),

@@ -1,22 +1,25 @@
 import { ActionButton } from '@/components/action-button';
 import { DialogForm } from '@/components/confirm-button';
-import { Field, SelectField } from '@/components/form';
+import { ActionForm, Field, SelectField, Submit } from '@/components/form';
 import { DataTable } from '@/components/table';
-import { Badge, PageHead } from '@/components/ui';
+import { Badge, Card, PageHead } from '@/components/ui';
 import { addBankAccount, makePrimary, removeBankAccount } from '@/features/money/actions';
+import { updatePayoutSchedule } from '@/features/shop/actions';
 import { get } from '@/lib/api/client';
-import type { Bank, BankAccount } from '@/lib/api/types';
+import type { Bank, BankAccount, Merchant } from '@/lib/api/types';
 import { atLeast, requireMerchant } from '@/lib/auth';
 
 export const metadata = { title: 'Bank account' };
 
 export default async function BankPage() {
   const { shop } = await requireMerchant();
-  const [accounts, banks] = await Promise.all([
+  const [accounts, banks, merchant] = await Promise.all([
     get<BankAccount[]>('/v2/bank-accounts'),
     get<Bank[]>('/v2/banks', { currency: shop.currency }),
+    get<Merchant>('/v2/merchant'),
   ]);
   const isOwner = atLeast(shop.role, 'owner');
+  const payoutSchedule = merchant.settings.payout_schedule ?? 'daily';
   return (
     <>
       <PageHead
@@ -53,6 +56,27 @@ export default async function BankPage() {
           </DialogForm>
         )}
       </PageHead>
+      <Card>
+        <h2>Payouts</h2>
+        {atLeast(shop.role, 'manager') ? (
+          <ActionForm action={updatePayoutSchedule}>
+            <SelectField
+              name="payout_schedule"
+              label="Payout schedule"
+              options={[
+                { value: 'daily', text: 'Every day' },
+                { value: 'weekly', text: 'Once a week' },
+              ]}
+              defaultValue={payoutSchedule}
+            />
+            <Submit>Save</Submit>
+          </ActionForm>
+        ) : (
+          <p>
+            Payouts are made {payoutSchedule === 'weekly' ? 'once a week' : 'every day'}.
+          </p>
+        )}
+      </Card>
       <DataTable
         rows={accounts}
         rowKey={(a) => a.id}
