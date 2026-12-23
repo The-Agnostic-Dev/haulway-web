@@ -14,14 +14,21 @@ export const metadata = { title: 'Customers' };
 export default async function CustomersPage(props: PageProps<'/m/customers'>) {
   const [{ shop }, params] = await Promise.all([requireMerchant(), readParams(props.searchParams)]);
   const customers = await api<Page<Customer>>('/v2/customers', {
-    query: { q: params.q, cursor: params.cursor },
+    query: { q: params.q, blocked: params.blocked, cursor: params.cursor },
   });
   return (
     <>
       <PageHead title="Customers" note="Everyone you have sent something to." />
       <FilterForm
         params={params}
-        filters={[{ name: 'q', label: 'Search', placeholder: 'Name or phone' }]}
+        filters={[
+          { name: 'q', label: 'Search', placeholder: 'Name or phone' },
+          {
+            name: 'blocked',
+            label: 'Blocked',
+            options: [{ value: 'true', text: 'Only blocked' }],
+          },
+        ]}
       />
       <DataTable
         rows={customers.data}
