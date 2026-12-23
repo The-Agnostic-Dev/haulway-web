@@ -29,11 +29,13 @@ describe('downloads', () => {
   it('lets known files through', () => {
     expect(downloadPath(['payouts', 'pyt_1', 'lines.csv'])).toBe('/v2/payouts/pyt_1/lines.csv');
     expect(downloadPath(['wallet', 'statement.csv'])).toBe('/v2/wallet/statement.csv');
+    expect(downloadPath(['ops', 'payouts', 'batch'])).toBe('/v2/ops/payouts/batch');
   });
 
   it('refuses the rest', () => {
     expect(downloadPath(['me'])).toBeNull();
     expect(downloadPath(['payouts', '..', 'lines.csv'])).toBeNull();
     expect(downloadPath(['ops', 'cash'])).toBeNull();
+    expect(downloadPath(['ops', 'payouts'])).toBeNull();
   });
 });
