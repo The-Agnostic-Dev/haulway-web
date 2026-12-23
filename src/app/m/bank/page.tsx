@@ -67,7 +67,7 @@ export default async function BankPage() {
                 { value: 'daily', text: 'Every day' },
                 { value: 'weekly', text: 'Once a week' },
               ]}
-              defaultValue={payoutSchedule}
+              select={{ defaultValue: payoutSchedule }}
             />
             <Submit>Save</Submit>
           </ActionForm>

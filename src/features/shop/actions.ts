@@ -30,6 +30,7 @@ export async function saveBusiness(_: FormState, form: FormData): Promise<FormSt
         return_policy: text(form, 'return_policy'),
         default_package_size: text(form, 'default_package_size'),
         low_balance_minor: low,
+        payout_schedule: text(form, 'payout_schedule') || 'daily',
       },
     });
     revalidatePath('/m', 'layout');
