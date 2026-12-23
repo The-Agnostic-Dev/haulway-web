@@ -307,6 +307,7 @@ export interface BulkUploadDetail extends BulkUpload {
 
 export interface Dashboard {
   currency: Currency;
+  hasEverBooked: boolean;
   orders: number;
   delivered: number;
   returned: number;
