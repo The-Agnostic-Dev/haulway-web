@@ -38,7 +38,7 @@ export async function saveBusiness(_: FormState, form: FormData): Promise<FormSt
 
 export async function saveNotices(_: FormState, form: FormData): Promise<FormState> {
   const body = Object.fromEntries(
-    NOTICES.filter(({ key }) => checked(form, key)).map(({ key }) => [key, true]),
+    NOTICES.map(({ key }) => [key, checked(form, key)]),
   ) as NotificationPreferences;
   return attempt(async () => {
     await send('PUT', '/v2/merchant/notification-preferences', body);
