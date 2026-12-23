@@ -11,7 +11,7 @@ import type {
   Slot,
   Store,
 } from '@/lib/api/types';
-import { TIMEZONE, plainShortDay } from '@/lib/dates';
+import { plainShortDay } from '@/lib/dates';
 import { SERVICE } from '@/lib/labels';
 import { slotLabel, slotsByDay, type Area, type Draft, type DraftErrors } from './booking';
 
@@ -198,7 +198,7 @@ export function ServicePart(props: PartProps & { stores: Store[]; slots: Slot[];
                 <optgroup key={day} label={plainShortDay(day)}>
                   {slots.map((slot) => (
                     <option key={slot.starts_at} value={slot.starts_at}>
-                      {slotLabel(slot, TIMEZONE[props.city])}
+                      {slotLabel(slot, props.city)}
                     </option>
                   ))}
                 </optgroup>
