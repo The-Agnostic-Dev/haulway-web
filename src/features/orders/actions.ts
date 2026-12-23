@@ -2,11 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { send } from '@/lib/api/client';
-import type { OrderDetail, Quote } from '@/lib/api/types';
+import { get, send } from '@/lib/api/client';
+import type { City, OrderDetail, Quote, Slot } from '@/lib/api/types';
 import { attempt, optional, text, type FormState } from '@/lib/form';
 import type { Point } from '@/lib/geo';
-import { orderBody, quoteBody, type Draft } from './booking';
+import { offeredSlot, orderBody, quoteBody, type Draft } from './booking';
 
 export type QuoteAnswer = FormState & { quote?: Quote };
 
@@ -52,15 +52,30 @@ export async function requestRider(id: string): Promise<FormState> {
   });
 }
 
-export async function changeOrder(id: string, _: FormState, form: FormData): Promise<FormState> {
+export async function changeOrder(
+  id: string,
+  city: City,
+  _: FormState,
+  form: FormData,
+): Promise<FormState> {
   return attempt(async () => {
-    await send('PATCH', `/v2/orders/${id}`, {
-      recipient_name: text(form, 'recipient_name'),
-      recipient_phone: text(form, 'recipient_phone'),
-      dropoff_note: optional(form, 'dropoff_note') ?? null,
-      package_note: optional(form, 'package_note') ?? null,
-      merchant_reference: optional(form, 'merchant_reference') ?? null,
-    });
+    if (form.has('scheduled_for')) {
+      const scheduled_for = optional(form, 'scheduled_for');
+      if (!scheduled_for) return { message: 'Choose a pickup time.' };
+      const slots = await get<Slot[]>('/v2/slots', { city });
+      if (!offeredSlot(slots, scheduled_for)) {
+        return { message: 'That pickup time is no longer free. Choose another one.' };
+      }
+      await send('PATCH', `/v2/orders/${id}`, { scheduled_for });
+    } else {
+      await send('PATCH', `/v2/orders/${id}`, {
+        recipient_name: text(form, 'recipient_name'),
+        recipient_phone: text(form, 'recipient_phone'),
+        dropoff_note: optional(form, 'dropoff_note') ?? null,
+        package_note: optional(form, 'package_note') ?? null,
+        merchant_reference: optional(form, 'merchant_reference') ?? null,
+      });
+    }
     revalidatePath(`/m/orders/${id}`);
   });
 }

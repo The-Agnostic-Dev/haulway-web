@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   areaFor,
   checkDraft,
+  offeredSlot,
   orderBody,
   pointOf,
   priceKey,
@@ -169,5 +170,16 @@ describe('booking form', () => {
       ['2026-12-23', 2],
       ['2026-12-24', 1],
     ]);
+  });
+
+  it('finds only a pickup time that is still offered', () => {
+    const slot = (hour: string) => ({
+      day: '2026-12-23',
+      starts_at: `2026-12-23T${hour}:00:00Z`,
+      ends_at: `2026-12-23T${hour}:59:00Z`,
+    });
+    const slots = [slot('08'), slot('09')];
+    expect(offeredSlot(slots, '2026-12-23T09:00:00Z')).toEqual(slots[1]);
+    expect(offeredSlot(slots, '2026-12-23T10:00:00Z')).toBeUndefined();
   });
 });

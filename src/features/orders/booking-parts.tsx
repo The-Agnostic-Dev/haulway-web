@@ -56,6 +56,40 @@ function TextInput(
   );
 }
 
+export function SlotPick(props: {
+  slots: Slot[];
+  zone: string;
+  name?: string;
+  value?: string;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  error?: string;
+}) {
+  return (
+    <>
+      <select
+        name={props.name}
+        value={props.value}
+        defaultValue={props.defaultValue}
+        aria-invalid={props.error ? true : undefined}
+        onChange={(event) => props.onChange?.(event.target.value)}
+      >
+        <option value="">Choose</option>
+        {[...slotsByDay(props.slots)].map(([day, slots]) => (
+          <optgroup key={day} label={plainShortDay(day)}>
+            {slots.map((slot) => (
+              <option key={slot.starts_at} value={slot.starts_at}>
+                {clockTime(slot.starts_at, props.zone)} to {clockTime(slot.ends_at, props.zone)}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+      {props.error && <span className="error">{props.error}</span>}
+    </>
+  );
+}
+
 export function RecipientPart(props: PartProps & { areas: Area[]; customer?: CustomerDetail }) {
   const { draft, errors, change } = props;
   const known = props.customer?.addresses ?? [];
@@ -188,26 +222,13 @@ export function ServicePart(props: PartProps & { stores: Store[]; slots: Slot[];
         {draft.service === 'scheduled' && (
           <label className="field">
             <span className="label">Pickup time</span>
-            <select
+            <SlotPick
+              slots={props.slots}
+              zone={TIMEZONE.lagos}
               value={draft.scheduled_for}
-              aria-invalid={props.errors.scheduled_for ? true : undefined}
-              onChange={(e) => change({ scheduled_for: e.target.value })}
-            >
-              <option value="">Choose</option>
-              {[...slotsByDay(props.slots)].map(([day, slots]) => (
-                <optgroup key={day} label={plainShortDay(day)}>
-                  {slots.map((slot) => (
-                    <option key={slot.starts_at} value={slot.starts_at}>
-                      {clockTime(slot.starts_at, TIMEZONE.lagos)} to{' '}
-                      {clockTime(slot.ends_at, TIMEZONE.lagos)}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-            {props.errors.scheduled_for && (
-              <span className="error">{props.errors.scheduled_for}</span>
-            )}
+              onChange={(scheduled_for) => change({ scheduled_for })}
+              error={props.errors.scheduled_for}
+            />
           </label>
         )}
       </div>

@@ -4,11 +4,12 @@ import { DialogForm } from '@/components/confirm-button';
 import { Field } from '@/components/form';
 import { Card, Notice, OrderBadge, PageHead } from '@/components/ui';
 import { cancelOrder, changeOrder, requestRider } from '@/features/orders/actions';
+import { SlotPick } from '@/features/orders/booking-parts';
 import { DeliveryFacts, MoneyFacts, RiderFacts } from '@/features/orders/order-facts';
 import { OrderTimeline } from '@/features/orders/timeline';
 import { ClaimForm } from '@/features/money/claim-form';
 import { get } from '@/lib/api/client';
-import type { OrderDetail } from '@/lib/api/types';
+import type { OrderDetail, Slot } from '@/lib/api/types';
 import { requireMerchant } from '@/lib/auth';
 import { TIMEZONE } from '@/lib/dates';
 import { CAN_CANCEL } from '@/lib/labels';
@@ -25,6 +26,8 @@ export default async function OrderPage(props: PageProps<'/m/orders/[id]'>) {
   const order = await get<OrderDetail>(`/v2/orders/${id}`);
   const zone = TIMEZONE[shop.city];
   const open = CAN_CANCEL.includes(order.status);
+  const pickTime = order.service === 'scheduled' && !order.rider_id && open;
+  const slots = pickTime ? await get<Slot[]>('/v2/slots', { city: shop.city }) : [];
   return (
     <>
       <PageHead
@@ -52,7 +55,7 @@ export default async function OrderPage(props: PageProps<'/m/orders/[id]'>) {
             open="Change details"
             title="Change details"
             submit="Save"
-            action={changeOrder.bind(null, order.id)}
+            action={changeOrder.bind(null, order.id, shop.city)}
           >
             <Field
               name="recipient_name"
@@ -79,6 +82,25 @@ export default async function OrderPage(props: PageProps<'/m/orders/[id]'>) {
               label="Your order number"
               input={{ defaultValue: order.merchant_reference ?? '' }}
             />
+          </DialogForm>
+        )}
+        {pickTime && slots.length > 0 && (
+          <DialogForm
+            quiet
+            open="Pickup time"
+            title="Change the pickup time"
+            submit="Save"
+            action={changeOrder.bind(null, order.id, shop.city)}
+          >
+            <label className="field">
+              <span className="label">Pickup time</span>
+              <SlotPick
+                name="scheduled_for"
+                slots={slots}
+                zone={zone}
+                defaultValue={order.scheduled_for ?? ''}
+              />
+            </label>
           </DialogForm>
         )}
         {open && (
