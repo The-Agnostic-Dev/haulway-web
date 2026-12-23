@@ -59,21 +59,23 @@ export async function changeOrder(
   form: FormData,
 ): Promise<FormState> {
   return attempt(async () => {
-    const scheduled_for = optional(form, 'scheduled_for');
-    if (scheduled_for) {
+    if (form.has('scheduled_for')) {
+      const scheduled_for = optional(form, 'scheduled_for');
+      if (!scheduled_for) return { message: 'Choose a pickup time.' };
       const slots = await get<Slot[]>('/v2/slots', { city });
       if (!offeredSlot(slots, scheduled_for)) {
         return { message: 'That pickup time is no longer free. Choose another one.' };
       }
+      await send('PATCH', `/v2/orders/${id}`, { scheduled_for });
+    } else {
+      await send('PATCH', `/v2/orders/${id}`, {
+        recipient_name: text(form, 'recipient_name'),
+        recipient_phone: text(form, 'recipient_phone'),
+        dropoff_note: optional(form, 'dropoff_note') ?? null,
+        package_note: optional(form, 'package_note') ?? null,
+        merchant_reference: optional(form, 'merchant_reference') ?? null,
+      });
     }
-    await send('PATCH', `/v2/orders/${id}`, {
-      recipient_name: text(form, 'recipient_name'),
-      recipient_phone: text(form, 'recipient_phone'),
-      dropoff_note: optional(form, 'dropoff_note') ?? null,
-      package_note: optional(form, 'package_note') ?? null,
-      merchant_reference: optional(form, 'merchant_reference') ?? null,
-      scheduled_for,
-    });
     revalidatePath(`/m/orders/${id}`);
   });
 }
