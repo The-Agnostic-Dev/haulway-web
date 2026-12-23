@@ -5,6 +5,7 @@ const ALLOWED = [
   /^payouts\/[\w-]+\/lines\.csv$/,
   /^invoices\/[\w-]+\/lines\.csv$/,
   /^exports\/[\w-]+\/download$/,
+  /^ops\/payouts\/[\w-]+\/[\w-]+\.csv$/,
   /^reports\/[\w-]+\.csv$/,
 ];
 
