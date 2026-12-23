@@ -7,11 +7,13 @@ import {
   priceKey,
   quoteBody,
   repeatDraft,
+  slotLabel,
   slotsByDay,
   type Area,
   type Draft,
   type RepeatableOrder,
 } from '@/features/orders/booking';
+import { TIMEZONE } from '@/lib/dates';
 
 const areas: Area[] = [
   {
@@ -152,6 +154,25 @@ describe('booking form', () => {
       recipient: { name: 'Ada Obi' },
     });
     expect(body.scheduled_for).toBeUndefined();
+  });
+
+  it('labels a slot in the shop city time it was chosen in', () => {
+    const slot = {
+      day: '2026-12-23',
+      starts_at: '2026-12-23T09:00:00Z',
+      ends_at: '2026-12-23T11:00:00Z',
+    };
+    expect(slotLabel(slot, TIMEZONE.nairobi)).toBe('12:00 to 14:00');
+    expect(slotLabel(slot, TIMEZONE.lagos)).toBe('10:00 to 12:00');
+    const early = {
+      day: '2026-12-23',
+      starts_at: '2026-12-23T07:00:00Z',
+      ends_at: '2026-12-23T09:00:00Z',
+    };
+    expect(slotLabel(early, TIMEZONE.nairobi)).toBe('10:00 to 12:00');
+    const booked = { ...draft, service: 'scheduled' as const, scheduled_for: early.starts_at };
+    expect(quoteBody(booked, areas[0]!.point).scheduled_for).toBe(early.starts_at);
+    expect(orderBody(booked, areas[0]!.point, 'quo_1').scheduled_for).toBe(early.starts_at);
   });
 
   it('groups pickup times by day', () => {
