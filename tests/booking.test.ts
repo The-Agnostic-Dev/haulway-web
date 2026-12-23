@@ -7,11 +7,13 @@ import {
   priceKey,
   quoteBody,
   repeatDraft,
+  slotLabel,
   slotsByDay,
   type Area,
   type Draft,
   type RepeatableOrder,
 } from '@/features/orders/booking';
+import { TIMEZONE, clockTime } from '@/lib/dates';
 
 const areas: Area[] = [
   {
@@ -152,6 +154,38 @@ describe('booking form', () => {
       recipient: { name: 'Ada Obi' },
     });
     expect(body.scheduled_for).toBeUndefined();
+  });
+
+  it('shows the booked pickup window on the city clock it was chosen in', () => {
+    const slot = {
+      day: '2026-12-23',
+      starts_at: '2026-12-23T09:00:00Z',
+      ends_at: '2026-12-23T11:00:00Z',
+    };
+    const nairobi = slotLabel(slot, 'nairobi');
+    expect(nairobi).toBe(
+      `${clockTime(slot.starts_at, TIMEZONE.nairobi)} to ${clockTime(slot.ends_at, TIMEZONE.nairobi)}`,
+    );
+    expect(nairobi).toBe('12:00 to 14:00');
+    expect(slotLabel(slot, 'lagos')).toBe('10:00 to 12:00');
+
+    const chosen = {
+      day: '2026-12-23',
+      starts_at: '2026-12-23T07:00:00Z',
+      ends_at: '2026-12-23T09:00:00Z',
+    };
+    const shown = slotLabel(chosen, 'nairobi');
+    const dispatcherStart = clockTime(chosen.starts_at, TIMEZONE.nairobi);
+    const riderStart = shown.slice(0, shown.indexOf(' to '));
+    expect(riderStart).toBe(dispatcherStart);
+    expect(shown).toBe(
+      `${clockTime(chosen.starts_at, TIMEZONE.nairobi)} to ${clockTime(chosen.ends_at, TIMEZONE.nairobi)}`,
+    );
+    expect(shown).toBe('10:00 to 12:00');
+
+    const booked = { ...draft, service: 'scheduled' as const, scheduled_for: chosen.starts_at };
+    expect(quoteBody(booked, areas[0]!.point).scheduled_for).toBe(chosen.starts_at);
+    expect(orderBody(booked, areas[0]!.point, 'quo_1').scheduled_for).toBe(chosen.starts_at);
   });
 
   it('groups pickup times by day', () => {

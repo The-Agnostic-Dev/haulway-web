@@ -1,4 +1,5 @@
-import type { OrderDetail, PackageSize, Service, Slot } from '@/lib/api/types';
+import type { City, OrderDetail, PackageSize, Service, Slot } from '@/lib/api/types';
+import { TIMEZONE, clockTime } from '@/lib/dates';
 import { inside, parsePoint, type Point } from '@/lib/geo';
 import { parseMoney, toInput } from '@/lib/money';
 
@@ -127,3 +128,7 @@ export function slotsByDay(slots: Slot[]): Map<string, Slot[]> {
   for (const slot of slots) days.set(slot.day, [...(days.get(slot.day) ?? []), slot]);
   return days;
 }
+
+/** The pickup window as the shop's own clock reads it. */
+export const slotLabel = (slot: Slot, city: City) =>
+  `${clockTime(slot.starts_at, TIMEZONE[city])} to ${clockTime(slot.ends_at, TIMEZONE[city])}`;
