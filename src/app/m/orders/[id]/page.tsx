@@ -55,7 +55,7 @@ export default async function OrderPage(props: PageProps<'/m/orders/[id]'>) {
             open="Change details"
             title="Change details"
             submit="Save"
-            action={changeOrder.bind(null, order.id)}
+            action={changeOrder.bind(null, order.id, shop.city)}
           >
             <Field
               name="recipient_name"
