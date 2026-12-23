@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Card, PageHead, Stats } from '@/components/ui';
+import { Card, Notice, PageHead, Stats } from '@/components/ui';
 import { OrderTable } from '@/features/orders/order-table';
 import { get, api } from '@/lib/api/client';
 import type { Dashboard, OrderRow, Page, Wallet } from '@/lib/api/types';
@@ -19,27 +19,34 @@ export default async function OverviewPage() {
   const highest = Math.max(1, ...stats.days.map((d) => d.orders));
   return (
     <>
-      <PageHead title={`Hello ${user.full_name.split(' ')[0]}`} note="The last 14 days">
+      <PageHead
+        title={`Hello ${user.full_name.split(' ')[0]}`}
+        note={stats.hasEverBooked ? 'The last 14 days' : undefined}
+      >
         <Link className="button" href="/m/orders/new">
           Book a delivery
         </Link>
       </PageHead>
-      <Stats
-        items={[
-          {
-            label: 'You can spend',
-            value: money(wallet.available_minor, wallet.currency),
-            note: <Link href="/m/wallet">Top up</Link>,
-          },
-          { label: 'Deliveries', value: stats.orders, note: `${stats.delivered} delivered` },
-          { label: 'On time', value: percent(stats.on_time_rate) },
-          {
-            label: 'Next payout',
-            value: money(wallet.next_payout_minor, wallet.currency),
-            note: `${money(wallet.with_riders_minor, wallet.currency)} still with riders`,
-          },
-        ]}
-      />
+      {stats.hasEverBooked ? (
+        <Stats
+          items={[
+            {
+              label: 'You can spend',
+              value: money(wallet.available_minor, wallet.currency),
+              note: <Link href="/m/wallet">Top up</Link>,
+            },
+            { label: 'Deliveries', value: stats.orders, note: `${stats.delivered} delivered` },
+            { label: 'On time', value: percent(stats.on_time_rate) },
+            {
+              label: 'Next payout',
+              value: money(wallet.next_payout_minor, wallet.currency),
+              note: `${money(wallet.with_riders_minor, wallet.currency)} still with riders`,
+            },
+          ]}
+        />
+      ) : (
+        <Notice>Welcome! Book your first delivery to start seeing your stats here.</Notice>
+      )}
       <div className="columns">
         <Card title="Deliveries per day">
           <div className="bars" role="img" aria-label={`${stats.orders} deliveries in 14 days`}>
