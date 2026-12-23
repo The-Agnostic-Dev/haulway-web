@@ -127,3 +127,7 @@ export function slotsByDay(slots: Slot[]): Map<string, Slot[]> {
   for (const slot of slots) days.set(slot.day, [...(days.get(slot.day) ?? []), slot]);
   return days;
 }
+
+export function offeredSlot(slots: Slot[], startsAt: string): Slot | undefined {
+  return slots.find((slot) => slot.starts_at === startsAt);
+}
