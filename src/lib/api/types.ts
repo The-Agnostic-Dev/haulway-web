@@ -214,6 +214,7 @@ export interface Merchant {
     sms_recipient: boolean;
     default_package_size: PackageSize;
     low_balance_minor: number;
+    payout_schedule: 'daily' | 'weekly';
   };
   approved_at: string | null;
   created_at: string;

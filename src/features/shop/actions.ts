@@ -2,8 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { send } from '@/lib/api/client';
-import type { BulkUpload, NotificationPreferences } from '@/lib/api/types';
+import { get, send } from '@/lib/api/client';
+import type { BulkUpload, Merchant, NotificationPreferences } from '@/lib/api/types';
 import { attempt, checked, optional, text, type FormState } from '@/lib/form';
 import { parsePoint } from '@/lib/geo';
 import { parseMoney } from '@/lib/money';
@@ -18,6 +18,7 @@ export async function saveBusiness(_: FormState, form: FormData): Promise<FormSt
   const low = parseMoney(text(form, 'low_balance') || '0');
   if (low === null) return { errors: { low_balance: 'Enter an amount' } };
   return attempt(async () => {
+    const merchant = await get<Merchant>('/v2/merchant');
     await send('PATCH', '/v2/merchant', {
       name: text(form, 'name'),
       contact_email: text(form, 'contact_email'),
@@ -30,9 +31,21 @@ export async function saveBusiness(_: FormState, form: FormData): Promise<FormSt
         return_policy: text(form, 'return_policy'),
         default_package_size: text(form, 'default_package_size'),
         low_balance_minor: low,
+        payout_schedule: merchant.settings.payout_schedule ?? 'daily',
       },
     });
     revalidatePath('/m', 'layout');
+  });
+}
+
+export async function updatePayoutSchedule(_: FormState, form: FormData): Promise<FormState> {
+  const schedule = text(form, 'payout_schedule');
+  if (schedule !== 'daily' && schedule !== 'weekly') {
+    return { errors: { payout_schedule: 'Choose daily or weekly payouts' } };
+  }
+  return attempt(async () => {
+    await send('PATCH', '/v2/merchant', { settings: { payout_schedule: schedule } });
+    revalidatePath('/m/bank');
   });
 }
 
